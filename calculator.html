@@ -1,0 +1,485 @@
+git push origin main<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pro-Calc Scientific</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #beebf6;
+            --calc-bg: rgba(20, 20, 20, 0);
+            --btn-bg: rgba(222, 102, 180, 0.9);
+            --btn-text: #f4f1f1;
+            --accent-primary: #0c0c0c29;
+            --accent-secondary: #f2f2f9;
+            --display-bg: #f0eaea;
+            --history-bg: #9de0fb;
+            --shadow: 0 8px 32px 0 rgba(248, 249, 252, 0.15);
+        }
+
+        [data-theme='dark'] {
+            --bg-color: #0f172a;
+            --calc-bg: rgba(30, 41, 59, 0.7);
+            --btn-bg: rgba(51, 65, 85, 0.8);
+            --btn-text: #f7f4fd;
+            --accent-primary: #e1e3f2;
+            --accent-secondary: #edecf0;
+            --display-bg: #1d54ad;
+            --history-bg: #3a7b62;
+            --shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.4);
+        }
+
+        body {
+            background-color: var(--bg-color);
+            transition: all 0.4s ease;
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            overflow-x: hidden;
+        }
+
+        .glass {
+            background: var(--calc-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(12, 12, 12, 0.1);
+            box-shadow: var(--shadow);
+            border-radius: 24px;
+        }
+
+        .calc-display {
+            background: var(--display-bg);
+            color: var(--btn-text);
+            text-align: right;
+            border-radius: 16px;
+            padding: 1.5rem;
+            min-height: 120px;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            word-break: break-all;
+            margin-bottom: 1.5rem;
+            transition: background 0.3s;
+        }
+
+        .calc-btn {
+            background: var(--btn-bg);
+            color: var(--btn-text);
+            border-radius: 12px;
+            padding: 1rem;
+            font-weight: 600;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            user-select: none;
+            cursor: pointer;
+            font-size: 0.95rem;
+        }
+
+        .calc-btn:hover {
+            transform: translateY(-2px);
+            filter: brightness(1.1);
+        }
+
+        .calc-btn:active {
+            transform: scale(0.95);
+        }
+
+        .btn-operator {
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+            color: rgb(50, 9, 212);
+        }
+
+        .btn-sci {
+            background: rgba(99, 102, 241, 0.15);
+            color: var(--accent-primary);
+        }
+
+        .history-panel {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease-out;
+            background: var(--history-bg);
+            border-radius: 12px;
+            margin-bottom: 1rem;
+        }
+
+        .history-panel.show {
+            max-height: 200px;
+            overflow-y: auto;
+            padding: 1rem;
+            border: 1px solid rgba(0,0,0,0.05);
+        }
+
+        .theme-toggle {
+            position: absolute;
+            top: 1.5rem;
+            right: 1.5rem;
+            cursor: pointer;
+            z-index: 10;
+        }
+
+        .error-shake {
+            animation: shake 0.4s ease-in-out;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        /* Responsive grid adjustment */
+        .grid-calc {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+        }
+
+        .grid-sci {
+            grid-template-columns: repeat(5, 1fr);
+        }
+
+        @media (max-width: 480px) {
+            .grid-sci {
+                grid-template-columns: repeat(4, 1fr);
+            }
+        }
+    </style>
+</head>
+<body data-theme="light">
+
+    <div class="theme-toggle p-3 glass rounded-full" onclick="toggleTheme()">
+        <i id="theme-icon" class="fas fa-moon text-indigo-500"></i>
+    </div>
+
+    <div class="max-w-md w-full p-4">
+        <div class="glass p-6 relative">
+            <div class="flex justify-between items-center mb-4">
+                <h1 class="text-xl font-bold text-indigo-500 tracking-tight">Pro-Calc <span class="text-[10px] uppercase font-normal opacity-70">Scientific</span></h1>
+                <div class="flex gap-3">
+                    <button onclick="toggleHistory()" class="text-xs font-medium opacity-60 hover:opacity-100 transition-opacity">History</button>
+                    <div id="memory-indicator" class="text-[10px] font-bold text-green-500 opacity-0 transition-opacity">MEM</div>
+                </div>
+            </div>
+
+            <!-- History Panel -->
+            <div id="history-panel" class="history-panel text-sm">
+                <div class="flex justify-between mb-2 pb-1 border-b opacity-50">
+                    <span>History</span>
+                    <button onclick="clearHistory()" class="text-red-400">Clear</button>
+                </div>
+                <div id="history-list" class="space-y-2"></div>
+            </div>
+
+            <!-- Display -->
+            <div class="calc-display" id="display-container">
+                <div id="expression" class="text-xs opacity-50 min-h-[1.2em] mb-1"></div>
+                <div id="current-val" class="text-3xl font-bold truncate">0</div>
+            </div>
+
+            <!-- Keypad -->
+            <div class="grid-calc grid-sci mb-4">
+                <!-- Sci Row 1 -->
+                <div class="calc-btn btn-sci" onclick="appendSci('sin(')">sin</div>
+                <div class="calc-btn btn-sci" onclick="appendSci('cos(')">cos</div>
+                <div class="calc-btn btn-sci" onclick="appendSci('tan(')">tan</div>
+                <div class="calc-btn btn-sci" onclick="appendSci('log(')">log</div>
+                <div class="calc-btn btn-sci" onclick="appendSci('ln(')">ln</div>
+
+                <!-- Sci Row 2 -->
+                <div class="calc-btn btn-sci" onclick="appendVal('**2')">x²</div>
+                <div class="calc-btn btn-sci" onclick="appendVal('**')">xʸ</div>
+                <div class="calc-btn btn-sci" onclick="appendSci('sqrt(')">√</div>
+                <div class="calc-btn btn-sci" onclick="appendVal('Math.PI')">π</div>
+                <div class="calc-btn btn-sci" onclick="calculateFactorial()">n!</div>
+            </div>
+
+            <div class="grid-calc">
+                <!-- Memory & Control -->
+                <div class="calc-btn text-red-500" onclick="clearAll()">C</div>
+                <div class="calc-btn" onclick="backspace()"><i class="fas fa-backspace"></i></div>
+                <div class="calc-btn" onclick="appendVal('(')">(</div>
+                <div class="calc-btn" onclick="appendVal(')')">)</div>
+
+                <!-- Memory Row -->
+                <div class="calc-btn text-xs" onclick="memRecall()">MR</div>
+                <div class="calc-btn text-xs" onclick="memClear()">MC</div>
+                <div class="calc-btn text-xs" onclick="memAdd()">M+</div>
+                <div class="calc-btn btn-operator" onclick="appendVal('/')">÷</div>
+
+                <!-- Standard Pad -->
+                <div class="calc-btn" onclick="appendVal('7')">7</div>
+                <div class="calc-btn" onclick="appendVal('8')">8</div>
+                <div class="calc-btn" onclick="appendVal('9')">9</div>
+                <div class="calc-btn btn-operator" onclick="appendVal('*')">×</div>
+
+                <div class="calc-btn" onclick="appendVal('4')">4</div>
+                <div class="calc-btn" onclick="appendVal('5')">5</div>
+                <div class="calc-btn" onclick="appendVal('6')">6</div>
+                <div class="calc-btn btn-operator" onclick="appendVal('-')">−</div>
+
+                <div class="calc-btn" onclick="appendVal('1')">1</div>
+                <div class="calc-btn" onclick="appendVal('2')">2</div>
+                <div class="calc-btn" onclick="appendVal('3')">3</div>
+                <div class="calc-btn btn-operator" onclick="appendVal('+')">+</div>
+
+                <div class="calc-btn" onclick="appendVal('0')">0</div>
+                <div class="calc-btn" onclick="appendVal('.')">.</div>
+                <div class="calc-btn" onclick="appendVal('%')">%</div>
+                <div class="calc-btn btn-operator" onclick="calculate()">=</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Audio Element for clicks -->
+    <audio id="click-sound" src="https://assets.mixkit.co/active_storage/sfx/2571/2571-preview.mp3"></audio>
+
+    <script>
+        let currentExpression = '';
+        let resultDisplayed = false;
+        let memoryValue = 0;
+        const audio = document.getElementById('click-sound');
+        const display = document.getElementById('current-val');
+        const expressionDisplay = document.getElementById('expression');
+
+        // Initial Setup
+        window.onload = () => {
+            const savedTheme = localStorage.getItem('calc-theme') || 'light';
+            document.body.setAttribute('data-theme', savedTheme);
+            updateThemeIcon(savedTheme);
+            loadHistory();
+        };
+
+        // UI Interactions
+        function toggleTheme() {
+            const current = document.body.getAttribute('data-theme');
+            const next = current === 'light' ? 'dark' : 'light';
+            document.body.setAttribute('data-theme', next);
+            localStorage.setItem('calc-theme', next);
+            updateThemeIcon(next);
+            playClick();
+        }
+
+        function updateThemeIcon(theme) {
+            const icon = document.getElementById('theme-icon');
+            icon.className = theme === 'light' ? 'fas fa-moon text-indigo-500' : 'fas fa-sun text-yellow-400';
+        }
+
+        function playClick() {
+            audio.currentTime = 0;
+            audio.volume = 0.2;
+            audio.play().catch(() => {}); // Catch browser auto-play restriction
+        }
+
+        function toggleHistory() {
+            document.getElementById('history-panel').classList.toggle('show');
+            playClick();
+        }
+
+        // Logic functions
+        function appendVal(val) {
+            playClick();
+            if (resultDisplayed && !['+', '-', '*', '/', '%', '**'].includes(val)) {
+                currentExpression = val;
+                resultDisplayed = false;
+            } else {
+                currentExpression += val;
+                resultDisplayed = false;
+            }
+            updateDisplay();
+        }
+
+        function appendSci(func) {
+            playClick();
+            if (resultDisplayed) {
+                currentExpression = func;
+                resultDisplayed = false;
+            } else {
+                currentExpression += func;
+            }
+            updateDisplay();
+        }
+
+        function clearAll() {
+            playClick();
+            currentExpression = '';
+            expressionDisplay.innerText = '';
+            display.innerText = '0';
+            resultDisplayed = false;
+        }
+
+        function backspace() {
+            playClick();
+            currentExpression = currentExpression.toString().slice(0, -1);
+            updateDisplay();
+        }
+
+        function updateDisplay() {
+            // Friendly string formatting for display
+            let visibleExpr = currentExpression
+                .replace(/\*\*/g, '^')
+                .replace(/\*/g, '×')
+                .replace(/\//g, '÷')
+                .replace(/Math\.PI/g, 'π')
+                .replace(/Math\.sqrt/g, '√')
+                .replace(/Math\.sin/g, 'sin')
+                .replace(/Math\.cos/g, 'cos')
+                .replace(/Math\.tan/g, 'tan')
+                .replace(/Math\.log10/g, 'log')
+                .replace(/Math\.log/g, 'ln');
+            
+            display.innerText = visibleExpr || '0';
+        }
+
+        function calculate() {
+            playClick();
+            if (!currentExpression) return;
+
+            try {
+                // Map scientific friendly names to JS Math functions
+                let evalExpr = currentExpression
+                    .replace(/sin\(/g, 'Math.sin(')
+                    .replace(/cos\(/g, 'Math.cos(')
+                    .replace(/tan\(/g, 'Math.tan(')
+                    .replace(/log\(/g, 'Math.log10(')
+                    .replace(/ln\(/g, 'Math.log(')
+                    .replace(/sqrt\(/g, 'Math.sqrt(');
+
+                // Handle percentage
+                evalExpr = evalExpr.replace(/(\d+)%/g, '($1/100)');
+
+                const result = eval(evalExpr);
+                
+                if (isNaN(result) || !isFinite(result)) throw new Error('Invalid');
+
+                const formattedResult = Number.isInteger(result) ? result : parseFloat(result.toFixed(8));
+                
+                saveToHistory(currentExpression, formattedResult);
+                
+                expressionDisplay.innerText = display.innerText + ' =';
+                display.innerText = formattedResult;
+                currentExpression = formattedResult.toString();
+                resultDisplayed = true;
+            } catch (e) {
+                handleError();
+            }
+        }
+
+        function calculateFactorial() {
+            playClick();
+            try {
+                const n = parseInt(display.innerText);
+                if (n < 0) throw new Error();
+                let r = 1;
+                for (let i = 2; i <= n; i++) r *= i;
+                saveToHistory(n + '!', r);
+                display.innerText = r;
+                currentExpression = r.toString();
+                resultDisplayed = true;
+            } catch (e) {
+                handleError();
+            }
+        }
+
+        function handleError() {
+            const container = document.getElementById('display-container');
+            container.classList.add('error-shake');
+            display.innerText = 'Error';
+            setTimeout(() => {
+                container.classList.remove('error-shake');
+                currentExpression = '';
+                updateDisplay();
+            }, 800);
+        }
+
+        // Memory Functions
+        function memAdd() {
+            playClick();
+            memoryValue += parseFloat(display.innerText) || 0;
+            document.getElementById('memory-indicator').style.opacity = '1';
+        }
+
+        function memClear() {
+            playClick();
+            memoryValue = 0;
+            document.getElementById('memory-indicator').style.opacity = '0';
+        }
+
+        function memRecall() {
+            playClick();
+            currentExpression += memoryValue.toString();
+            updateDisplay();
+        }
+
+        // History Management
+        function saveToHistory(expr, res) {
+            const history = JSON.parse(localStorage.getItem('calc-history') || '[]');
+            const cleanExpr = expr.replace(/\*\*/g, '^').replace(/\*/g, '×').replace(/\//g, '÷');
+            history.unshift({ expr: cleanExpr, res });
+            const limited = history.slice(0, 20);
+            localStorage.setItem('calc-history', JSON.stringify(limited));
+            renderHistory();
+        }
+
+        function loadHistory() {
+            renderHistory();
+        }
+
+        function clearHistory() {
+            localStorage.removeItem('calc-history');
+            renderHistory();
+        }
+
+        function renderHistory() {
+            const historyList = document.getElementById('history-list');
+            const history = JSON.parse(localStorage.getItem('calc-history') || '[]');
+            
+            if (history.length === 0) {
+                historyList.innerHTML = '<div class="opacity-40 italic">No history yet</div>';
+                return;
+            }
+
+            historyList.innerHTML = history.map(item => `
+                <div class="hover:bg-indigo-50 dark:hover:bg-slate-700 p-1 rounded cursor-pointer transition-colors" 
+                     onclick="useHistoryItem('${item.res}')">
+                    <div class="text-[10px] opacity-60">${item.expr}</div>
+                    <div class="font-bold">= ${item.res}</div>
+                </div>
+            `).join('');
+        }
+
+        function useHistoryItem(val) {
+            currentExpression = val;
+            updateDisplay();
+            resultDisplayed = true;
+        }
+
+        // Keyboard Support
+        window.addEventListener('keydown', (e) => {
+            const key = e.key;
+            if (key >= '0' && key <= '9') appendVal(key);
+            if (key === '.') appendVal('.');
+            if (key === '+') appendVal('+');
+            if (key === '-') appendVal('-');
+            if (key === '*') appendVal('*');
+            if (key === '/') appendVal('/');
+            if (key === '%') appendVal('%');
+            if (key === '(') appendVal('(');
+            if (key === ')') appendVal(')');
+            if (key === 'Enter' || key === '=') {
+                e.preventDefault();
+                calculate();
+            }
+            if (key === 'Backspace') backspace();
+            if (key === 'Escape') clearAll();
+        });
+    </script>
+</body>
+</html>
